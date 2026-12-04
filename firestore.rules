@@ -1,0 +1,211 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'selectedDistrict',
+          'activeLayers',
+          'selectedSeason',
+          'trafficFilter',
+          'showTrafficLayer',
+          'highContrast',
+          'textScale',
+          'voiceEnabled',
+          'savedPlaceIds',
+          'dashboardWidgets',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'selectedDistrict',
+          'activeLayers',
+          'selectedSeason',
+          'trafficFilter',
+          'showTrafficLayer',
+          'highContrast',
+          'textScale',
+          'voiceEnabled',
+          'savedPlaceIds',
+          'dashboardWidgets',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.selectedDistrict is string && data.selectedDistrict.size() >= 1 && data.selectedDistrict.size() <= 60
+        && data.activeLayers is list && data.activeLayers.size() <= 6
+        && (data.activeLayers.size() == 0 || (data.activeLayers[0] is string && data.activeLayers[0].size() <= 40))
+        && data.selectedSeason is string && data.selectedSeason.size() <= 20
+        && data.selectedSeason in ['all', 'spring', 'monsoon', 'autumn', 'winter']
+        && data.trafficFilter is string && data.trafficFilter.size() <= 20
+        && data.trafficFilter in ['all', 'clear', 'moderate', 'heavy']
+        && data.showTrafficLayer is bool
+        && data.highContrast is bool
+        && data.textScale is string && data.textScale.size() <= 20
+        && data.textScale in ['normal', 'large']
+        && data.voiceEnabled is bool
+        && data.savedPlaceIds is list && data.savedPlaceIds.size() <= 50
+        && (data.savedPlaceIds.size() == 0 || (data.savedPlaceIds[0] is string && data.savedPlaceIds[0].size() <= 128))
+        && data.dashboardWidgets is list && data.dashboardWidgets.size() <= 10
+        && (data.dashboardWidgets.size() == 0 || (data.dashboardWidgets[0] is string && data.dashboardWidgets[0].size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTripLog(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'title',
+          'originName',
+          'destinationName',
+          'distanceKm',
+          'elevationGainMeters',
+          'durationMinutes',
+          'districtsVisited',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'title',
+          'originName',
+          'destinationName',
+          'distanceKm',
+          'elevationGainMeters',
+          'durationMinutes',
+          'districtsVisited',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.originName is string && data.originName.size() >= 1 && data.originName.size() <= 120
+        && data.destinationName is string && data.destinationName.size() >= 1 && data.destinationName.size() <= 120
+        && data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 20000
+        && data.elevationGainMeters is number && data.elevationGainMeters >= 0 && data.elevationGainMeters <= 50000
+        && data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 100000
+        && data.districtsVisited is list && data.districtsVisited.size() >= 1 && data.districtsVisited.size() <= 13
+        && (data.districtsVisited[0] is string && data.districtsVisited[0].size() <= 60)
+        && data.status is string && data.status.size() <= 20
+        && data.status in ['active', 'completed']
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isVerified()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isVerified()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'selectedDistrict',
+          'activeLayers',
+          'selectedSeason',
+          'trafficFilter',
+          'showTrafficLayer',
+          'highContrast',
+          'textScale',
+          'voiceEnabled',
+          'savedPlaceIds',
+          'dashboardWidgets',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId) && isVerified();
+
+      match /trips/{tripId} {
+        allow get: if isValidId(userId) && isValidId(tripId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(tripId)
+          && isOwner(userId)
+          && isVerified()
+          && isValidTripLog(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(tripId)
+          && isOwner(userId)
+          && isVerified()
+          && existing().status == 'active'
+          && isValidTripLog(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().status == 'active' && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'notes',
+              'distanceKm',
+              'elevationGainMeters',
+              'durationMinutes',
+              'districtsVisited',
+              'updatedAt'
+            ]))
+            || (incoming().status == 'completed' && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'notes',
+              'distanceKm',
+              'elevationGainMeters',
+              'durationMinutes',
+              'districtsVisited',
+              'updatedAt'
+            ]))
+          );
+        allow delete: if isValidId(userId) && isValidId(tripId) && isOwner(userId) && isVerified();
+      }
+    }
+  }
+}

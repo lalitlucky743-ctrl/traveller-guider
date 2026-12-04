@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.high-contrast, .high-contrast *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --bg-canvas: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F1F5F9;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --border-hairline: #E2E8F0;
+    --accent-primary: #0F766E;
+    --accent-primary-hover: #115E59;
+  }
+
+  .high-contrast {
+    --bg-canvas: #FFFFFF;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #E2E8F0;
+    --text-primary: #020617;
+    --text-secondary: #1E293B;
+    --border-hairline: #475569;
+    --accent-primary: #0D5C55;
+    --accent-primary-hover: #064E3B;
+  }
+
+  .text-scale-large {
+    font-size: 112.5%;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

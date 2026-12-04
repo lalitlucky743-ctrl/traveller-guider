@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Cloud-synced traveler preferences, saved Uttarakhand places, accessibility settings, and customizable dashboard layout.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth user UID matching document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Traveler display name.",
+          "maxLength": 120
+        },
+        "selectedDistrict": {
+          "type": "string",
+          "description": "Currently selected Uttarakhand district filter or All.",
+          "maxLength": 60
+        },
+        "activeLayers": {
+          "type": "array",
+          "description": "Enabled GIS map layer identifiers (up to 6)."
+        },
+        "selectedSeason": {
+          "type": "string",
+          "enum": ["all", "spring", "monsoon", "autumn", "winter"],
+          "maxLength": 20
+        },
+        "trafficFilter": {
+          "type": "string",
+          "enum": ["all", "clear", "moderate", "heavy"],
+          "maxLength": 20
+        },
+        "showTrafficLayer": {
+          "type": "boolean"
+        },
+        "highContrast": {
+          "type": "boolean"
+        },
+        "textScale": {
+          "type": "string",
+          "enum": ["normal", "large"],
+          "maxLength": 20
+        },
+        "voiceEnabled": {
+          "type": "boolean"
+        },
+        "savedPlaceIds": {
+          "type": "array",
+          "description": "List of saved Uttarakhand place IDs (max 50)."
+        },
+        "dashboardWidgets": {
+          "type": "array",
+          "description": "Ordered list of visible customizable dashboard widget IDs (max 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "selectedDistrict",
+        "activeLayers",
+        "selectedSeason",
+        "trafficFilter",
+        "showTrafficLayer",
+        "highContrast",
+        "textScale",
+        "voiceEnabled",
+        "savedPlaceIds",
+        "dashboardWidgets",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TripLog": {
+      "title": "TripLog",
+      "description": "Traveler journey record tracking origin, destination, distance, elevation, visited districts, and completion status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "originName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "destinationName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "elevationGainMeters": {
+          "type": "number"
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "districtsVisited": {
+          "type": "array",
+          "description": "Uttarakhand districts traversed during this trip (1..13)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"],
+          "maxLength": 20
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "originName",
+        "destinationName",
+        "distanceKm",
+        "elevationGainMeters",
+        "durationMinutes",
+        "districtsVisited",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private cloud-synced traveler profile, map filter preferences, and dashboard configuration."
+    },
+    "/users/{userId}/trips/{tripId}": {
+      "schema": {
+        "$ref": "#/entities/TripLog"
+      },
+      "description": "Traveler trip logs and milestone records belonging to a specific user."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "GeoExplore Uttarakhand",
+  "description": "Smart GIS tourism platform for Uttarakhand featuring interactive maps across 13 districts, layered attractions, real-time traffic, seasonal recommendations, voice-guided routing, offline vector map support, and cloud-synced travel analytics.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
